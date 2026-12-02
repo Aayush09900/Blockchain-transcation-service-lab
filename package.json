@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "4.2.1",
-    "@nomicfoundation/hardhat-mocha": "4.0.0",
+    "@nomicfoundation/hardhat-mocha": "4.0.2",
     "hardhat": "3.20.0"
   },
   "engines": {
