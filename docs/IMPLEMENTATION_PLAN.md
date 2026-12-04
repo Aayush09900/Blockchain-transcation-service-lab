@@ -37,7 +37,7 @@ Validate staging first. Production requires managed secrets, RPC redundancy, non
 Completed: stale `BROADCASTING` transactions now receive an idempotent durable reconciliation-required signal after a configurable age threshold. Unknown blockchain outcomes remain non-terminal and are never automatically retried. Integration coverage verifies stale detection, idempotence, and clearing after successful recovery.
 
 ## Phase 12 — Dependency and base-image remediation
-Implemented and validated in CI: upgrade the Hardhat test toolchain; pin patched versions of `glob`, `minimatch`, `serialize-javascript`, `undici`, `ws`, and `zod`; regenerate the v3 npm lockfile; and update Alpine BusyBox packages during the production image build. The full dependency audit, clean install, application tests, Hardhat tests, and repository health checks pass.
+Implemented and validated in CI: upgrade the Hardhat test toolchain; pin patched versions of `glob`, `minimatch`, `serialize-javascript`, `undici`, `ws`, and `zod`; regenerate the v3 npm lockfile; and upgrade installed Alpine system packages during the production image build. The full dependency audit, clean install, application tests, Hardhat tests, and repository health checks pass.
 
 ## Definition of done
 Requirement -> implementation -> tests -> security review -> documentation -> CI -> meaningful Git commit.
