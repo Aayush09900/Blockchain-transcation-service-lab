@@ -49,6 +49,16 @@ jobs:
       - name: Repository health check
         run: npm run verify
 
+      - name: Emit exact lockfile content for immutable Git object
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          print("LOCKFILE_CONTENT_BEGIN")
+          print(json.dumps(Path("package-lock.json").read_text()))
+          print("LOCKFILE_CONTENT_END")
+          PY
+
       - name: Upload regenerated lockfile for the final review commit
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
