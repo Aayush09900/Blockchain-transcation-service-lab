@@ -7,7 +7,8 @@ import { EthersBlockchainAdapter } from "./blockchain-adapter.js";
 import {
   applySecurityHeaders,
   authenticate,
-  createRateLimiter
+  createRateLimiter,
+  resolveClientAddress
 } from "./security.js";
 import { parseTransactionId } from "./path-security.js";
 import { toPublicHttpError } from "./http-errors.js";
@@ -64,7 +65,7 @@ function json(response, requestId, statusCode, body, extraHeaders = {}) {
 }
 
 function clientKey(request) {
-  return request.socket.remoteAddress ?? "unknown";
+  return resolveClientAddress(request, config.trustedProxyHops);
 }
 
 function assertJsonRequest(request) {
@@ -148,8 +149,8 @@ async function getTransaction(id) {
   return mysqlStore.get(id);
 }
 
-async function transitionTransaction(id, nextStatus, patch = {}) {
-  return mysqlStore.transition(id, nextStatus, patch);
+async function transitionTransaction(id, nextStatus, patch = {}, options = {}) {
+  return mysqlStore.transition(id, nextStatus, patch, options);
 }
 
 const server = http.createServer(async (request, response) => {
@@ -423,14 +424,16 @@ const server = http.createServer(async (request, response) => {
       assertJsonRequest(request);
 
       const body = await readJson(request);
+      const transactionId = parseTransactionId(failMatch[1]);
       const transaction = await transitionTransaction(
-        parseTransactionId(failMatch[1]),
+        transactionId,
         "FAILED",
         {
           failureReason: body.reason
             ? requireNonEmptyString(body.reason, "reason", 500)
             : "transaction failed"
-        }
+        },
+        { expectedStatus: "CREATED" }
       );
 
       json(response, requestId, 200, transaction);

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 
 const DEFAULT_WINDOW_MS = 60_000;
 const DEFAULT_MAX_REQUESTS = 60;
@@ -125,4 +126,23 @@ export function authenticate(request, expectedToken) {
     error.statusCode = 401;
     throw error;
   }
+}
+
+
+export function resolveClientAddress(request, trustedProxyHops = 0) {
+  const peer = request?.socket?.remoteAddress;
+  const fallback = typeof peer === "string" && peer ? peer : "unknown";
+  if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 10) {
+    throw new Error("trustedProxyHops must be an integer between 0 and 10");
+  }
+  if (trustedProxyHops === 0) return fallback;
+  const raw = request?.headers?.["x-forwarded-for"];
+  if (typeof raw !== "string" || !raw || raw.length > 2048) return fallback;
+  const chain = raw.split(",").map((part) => part.trim());
+  if (chain.length < trustedProxyHops) return fallback;
+  // Select from the right-hand trusted proxy chain, never blindly trust
+  // the left-most address because an untrusted client can prepend it.
+  const client = chain[chain.length - trustedProxyHops];
+  if (!client || isIP(client) === 0) return fallback;
+  return client.toLowerCase();
 }

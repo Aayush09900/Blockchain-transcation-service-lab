@@ -342,3 +342,72 @@ test("confirmed and failed transactions cannot be resubmitted", async () => {
     assert.equal(recorder.calls.length, 0);
   }
 });
+
+
+test("fee-policy preflight rejection leaves the transaction CREATED", async () => {
+  const recorder = createTransitionRecorder();
+  let broadcastCalls = 0;
+  const feePolicyError = new Error("current network fee exceeds configured max fee policy");
+  feePolicyError.code = "BLOCKCHAIN_FEE_POLICY_EXCEEDED";
+  feePolicyError.statusCode = 503;
+
+  await assert.rejects(
+    submitViaBlockchain({
+      transaction: BASE_TRANSACTION,
+      blockchain: {
+        async prepareBroadcast() {
+          throw feePolicyError;
+        },
+        async broadcastAnchorTransaction() {
+          broadcastCalls += 1;
+          throw new Error("broadcast must not be called");
+        }
+      },
+      transitionTransaction: recorder.transition,
+      withSubmissionLock: async (operation) => operation()
+    }),
+    (error) => error === feePolicyError
+  );
+
+  assert.equal(broadcastCalls, 0);
+  assert.equal(recorder.calls.length, 0);
+  assert.equal(recorder.current.status, "CREATED");
+});
+
+test("service reuses preflight fee overrides for the actual broadcast", async () => {
+  const recorder = createTransitionRecorder();
+  const feeOverrides = {
+    maxFeePerGas: 50_000_000_000n,
+    maxPriorityFeePerGas: 2_000_000_000n,
+    gasLimit: 100_000n
+  };
+  const events = [];
+
+  const result = await submitViaBlockchain({
+    transaction: BASE_TRANSACTION,
+    blockchain: {
+      async prepareBroadcast() {
+        events.push("preflight");
+        return { feeOverrides };
+      },
+      async broadcastAnchorTransaction(input) {
+        events.push("broadcast");
+        assert.deepEqual(input.feeOverrides, feeOverrides);
+        return {
+          txHash: TX_HASH,
+          transactionId: BASE_TRANSACTION.id,
+          chainId: "31337"
+        };
+      }
+    },
+    transitionTransaction: recorder.transition,
+    withSubmissionLock: async (operation) => operation()
+  });
+
+  assert.equal(result.transaction.status, "SUBMITTED");
+  assert.deepEqual(events, ["preflight", "broadcast"]);
+  assert.deepEqual(
+    recorder.calls.map((call) => call.nextStatus),
+    ["BROADCASTING", "SUBMITTED"]
+  );
+});

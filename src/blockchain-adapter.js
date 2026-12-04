@@ -177,16 +177,27 @@ export class EthersBlockchainAdapter {
     return true;
   }
 
+  async prepareBroadcast() {
+    const feeData = await this.provider.getFeeData();
+
+    return {
+      feeOverrides: this.buildFeeOverrides(feeData)
+    };
+  }
+
   async broadcastAnchorTransaction({
     transactionId,
     sender,
     receiver,
-    amountWei
+    amountWei,
+    feeOverrides = null
   }) {
     const bytes32Id = transactionIdToBytes32(transactionId);
 
-    const feeData = await this.provider.getFeeData();
-    const overrides = this.buildFeeOverrides(feeData);
+    // Reuse the exact policy-checked fee data obtained before BROADCASTING.
+    // Direct adapter callers still receive the same fee validation behavior.
+    const overrides =
+      feeOverrides ?? this.buildFeeOverrides(await this.provider.getFeeData());
 
     const transaction = await this.contract.anchor(
       bytes32Id,

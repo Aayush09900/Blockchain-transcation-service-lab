@@ -36,8 +36,15 @@ Validate staging first. Production requires managed secrets, RPC redundancy, non
 ## Phase 11 — Durable stale-broadcast reconciliation
 Completed: stale `BROADCASTING` transactions now receive an idempotent durable reconciliation-required signal after a configurable age threshold. Unknown blockchain outcomes remain non-terminal and are never automatically retried. Integration coverage verifies stale detection, idempotence, and clearing after successful recovery.
 
+## Phase 12 — Dependency and base-image remediation
+Implemented and validated in CI: upgrade the Hardhat test toolchain; pin patched versions of `glob`, `minimatch`, `serialize-javascript`, `undici`, `ws`, and `zod`; regenerate the v3 npm lockfile; and upgrade installed Alpine system packages during the production image build. The full dependency audit, clean install, application tests, Hardhat tests, and repository health checks pass.
+
 ## Definition of done
 Requirement -> implementation -> tests -> security review -> documentation -> CI -> meaningful Git commit.
 
 ## Production boundary
 This lab demonstrates production-oriented engineering patterns but is not a certification for real-money custody or financial settlement.
+
+
+## Phase 13 — Fee-policy preflight ordering
+Implemented: fetch fee data and enforce the configured maximum while holding the signer lock but before the durable `BROADCASTING` transition. Reuse the prepared overrides for the actual contract send. Regression tests prove fee-policy rejection causes no state transition or broadcast, while ambiguous failures after send begins remain `BROADCASTING`.
