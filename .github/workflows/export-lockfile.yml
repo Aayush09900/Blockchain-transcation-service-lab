@@ -1,0 +1,43 @@
+name: Export exact generated npm lockfile
+
+on:
+  pull_request:
+    branches:
+      - fix/pr72-security-ci-remediation-v2
+    paths:
+      - package.json
+      - .github/workflows/export-lockfile.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.23.3
+          package-manager-cache: false
+
+      - name: Regenerate lockfile and verify clean install
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
+
+      - name: Export lockfile content to workflow log
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          print("LOCKFILE_JSON_BEGIN")
+          print(json.dumps(Path("package-lock.json").read_text()))
+          print("LOCKFILE_JSON_END")
+          PY
