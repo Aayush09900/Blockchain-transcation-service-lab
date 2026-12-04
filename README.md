@@ -21,7 +21,7 @@ The core flow is:
 | Primary database | MySQL 8.4 | Transactions, idempotency, outbox |
 | Audit/read model | MongoDB | Transaction events and snapshots |
 | Blockchain SDK | ethers.js 6.17 | RPC, wallet, contract interaction |
-| Blockchain testing | Hardhat 3.18 | Local Ethereum simulation and contract tests |
+| Blockchain testing | Hardhat 3.24 | Local Ethereum simulation and contract tests |
 | Contract | Solidity 0.8.28 | On-chain receipt anchoring |
 | Runtime | Docker | Repeatable deployment |
 | CI | GitHub Actions | Tests, security, container build |
@@ -185,6 +185,12 @@ The financial/transaction state remains in MySQL. MongoDB is deliberately not th
 
 Transient failures can be retried only when the failure is explicitly marked retryable. Retries reuse the original transaction and idempotency key, use bounded exponential backoff (1s, 2s, 4s, capped at 30s), and stop after three retry attempts. Verified blockchain reverts and other non-retryable failures remain terminal.
 
+## Dependency security
+
+The committed `package-lock.json` is regenerated from the declared package manifest and CI/runtime installs use `npm ci`. The dependency tree pins patched transitive releases for `glob`, `minimatch`, `serialize-javascript`, `undici`, `ws`, and `zod`. The production image upgrades Alpine's BusyBox packages before installing runtime dependencies.
+
+The full dependency tree, including development tooling, is checked with `npm audit --audit-level=high`; this gate is not limited to production dependencies.
+
 ## Local development
 
 ### 1. Install
@@ -276,7 +282,6 @@ The service moves the transaction to `BROADCASTING`, broadcasts the configured o
 
 A repeated submit is idempotent: once execution has started, the current authoritative state is returned. If the RPC or database outcome becomes ambiguous after broadcast, the transaction remains `BROADCASTING` and the confirmation worker reconciles it from the indexed on-chain anchor event.
 
-
 ### Confirm
 
 ```
@@ -361,7 +366,6 @@ The repository is now structured as a production-oriented transaction service, b
 
 Do not connect this lab to real funds until these controls are implemented and reviewed.
 
-
 ## Live project dashboard
 
 The project now includes a GitHub Pages dashboard with the architecture, technology stack, deployment notes, and repository links.
@@ -370,7 +374,6 @@ The project now includes a GitHub Pages dashboard with the architecture, technol
 
 The backend itself is containerized and published through GitHub Actions/GHCR when the production CI gate succeeds. GitHub Pages is the public project showcase; it is not the API runtime.
 
-
 ## Public runtime deployment
 
 The GitHub Pages dashboard is the public project showcase. For an actual internet-facing Node.js API and workers, the repository is prepared for Railway deployment using MySQL, MongoDB, private service networking, and separate API/outbox/confirmation services.
@@ -378,7 +381,6 @@ The GitHub Pages dashboard is the public project showcase. For an actual interne
 See [docs/RAILWAY-DEPLOYMENT.md](docs/RAILWAY-DEPLOYMENT.md).
 
 OpenAPI specification: [docs/openapi.yaml](docs/openapi.yaml).
-
 
 ### Reorganization safety
 
