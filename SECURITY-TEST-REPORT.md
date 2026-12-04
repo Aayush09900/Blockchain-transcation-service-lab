@@ -59,6 +59,7 @@ The repository was re-checked across:
 | SEC-34 | Broadcasts could remain indefinitely in `BROADCASTING` after the bounded event lookback expired without a durable operator signal | Medium | Added persistent reconciliation-required state, idempotent stale detection, worker telemetry, and regression coverage; unknown broadcasts remain non-terminal and are never auto-retried |
 | SEC-35 | Horizontally scaled API replicas could enforce rate limits independently | Medium | Added a shared fixed-window MySQL limiter keyed by SHA-256 client identifiers, while retaining a bounded local guard for fast load shedding and limiting distributed state cardinality |
 | SEC-36 | Tracked dependency tree and Alpine base image contained published high-severity advisories | High | Upgraded the Hardhat toolchain, pinned patched transitive releases, regenerated and audited the npm lockfile, and applied Alpine BusyBox security updates before installing runtime dependencies |
+| SEC-37 | Fee-policy rejection could occur after the record entered `BROADCASTING`, despite no transaction being sent | Medium | Preflight fee data before the state transition under the signer lock, reuse the prepared overrides for the send, and test that rejected policy leaves the record `CREATED` |
 
 ## Current observability controls
 

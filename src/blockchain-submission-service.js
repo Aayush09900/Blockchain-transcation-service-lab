@@ -50,6 +50,14 @@ export async function submitViaBlockchain({
       };
     }
 
+    // Validate the current fee policy before the durable state transition.
+    // This RPC read cannot broadcast a transaction. A policy rejection or
+    // fee-data read failure therefore leaves the transaction safely CREATED.
+    const preparedBroadcast =
+      typeof blockchain.prepareBroadcast === "function"
+        ? await blockchain.prepareBroadcast()
+        : null;
+
     const broadcasting = await transitionTransaction(
       current.id,
       "BROADCASTING"
@@ -62,7 +70,10 @@ export async function submitViaBlockchain({
         transactionId: broadcasting.id,
         sender: broadcasting.from,
         receiver: broadcasting.to,
-        amountWei: parseEther(broadcasting.amount)
+        amountWei: parseEther(broadcasting.amount),
+        ...(preparedBroadcast
+          ? { feeOverrides: preparedBroadcast.feeOverrides }
+          : {})
       });
 
       validateTransactionHash(broadcastResult?.txHash);

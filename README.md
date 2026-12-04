@@ -189,7 +189,7 @@ Transient failures can be retried only when the failure is explicitly marked ret
 
 The committed `package-lock.json` is regenerated from the declared package manifest and CI/runtime installs use `npm ci`. The dependency tree pins patched transitive releases for `glob`, `minimatch`, `serialize-javascript`, `undici`, `ws`, and `zod`. The production image upgrades Alpine's BusyBox packages before installing runtime dependencies.
 
-The full dependency tree, including development tooling, is checked with `npm audit --audit-level=high`; this gate is not limited to production dependencies.
+The full dependency tree, including development tooling, is checked with `npm audit --audit-level=high`; this gate is not limited to production dependencies. The service also checks fee ceilings before entering `BROADCASTING` and reuses the validated overrides for the signed send.
 
 ## Local development
 

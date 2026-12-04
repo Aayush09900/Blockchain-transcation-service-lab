@@ -44,3 +44,7 @@ Requirement -> implementation -> tests -> security review -> documentation -> CI
 
 ## Production boundary
 This lab demonstrates production-oriented engineering patterns but is not a certification for real-money custody or financial settlement.
+
+
+## Phase 13 — Fee-policy preflight ordering
+Implemented: fetch fee data and enforce the configured maximum while holding the signer lock but before the durable `BROADCASTING` transition. Reuse the prepared overrides for the actual contract send. Regression tests prove fee-policy rejection causes no state transition or broadcast, while ambiguous failures after send begins remain `BROADCASTING`.
