@@ -41,12 +41,14 @@ MONGO_TLS=true
 BLOCKCHAIN_ENABLED=false
 ```
 
-Generate a public domain for the API service. Railway services are not public by default; a domain must be generated in the service networking settings. citeturn233801search10
+Generate a public domain for the API service. Railway services are not public by default; a domain must be generated in the service networking settings. Client rate limiting uses the socket peer by default. Only set `TRUST_PROXY_HOPS` after verifying the actual ingress chain and its X-Forwarded-For rewriting behavior. citeturn233801search10
 
 Set:
 
 ```text
 CORS_ORIGIN=https://aayush09900.github.io
+# Configure only after confirming the trusted proxy hop count:
+TRUST_PROXY_HOPS=0
 ```
 
 ## MongoDB connection

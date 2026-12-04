@@ -301,3 +301,63 @@ test("on-chain payload mismatch is rejected even with a successful receipt", asy
     /anchor payload does not match transaction/
   );
 });
+
+
+test("prepareBroadcast obtains fee data and returns validated overrides", async () => {
+  const adapter = Object.create(EthersBlockchainAdapter.prototype);
+  adapter.provider = {
+    async getFeeData() {
+      return {
+        maxFeePerGas: 10_000_000_000n,
+        maxPriorityFeePerGas: 1_000_000_000n
+      };
+    }
+  };
+  adapter.maxFeePerGasWei = 50_000_000_000n;
+  adapter.maxPriorityFeePerGasWei = 2_000_000_000n;
+  adapter.gasLimit = 100_000n;
+
+  const prepared = await adapter.prepareBroadcast();
+
+  assert.deepEqual(prepared.feeOverrides, {
+    maxFeePerGas: 50_000_000_000n,
+    maxPriorityFeePerGas: 2_000_000_000n,
+    gasLimit: 100_000n
+  });
+});
+
+test("broadcastAnchorTransaction reuses preflight overrides without another fee-data read", async () => {
+  const adapter = Object.create(EthersBlockchainAdapter.prototype);
+  const feeOverrides = {
+    maxFeePerGas: 50_000_000_000n,
+    maxPriorityFeePerGas: 2_000_000_000n,
+    gasLimit: 100_000n
+  };
+  let callArguments;
+  adapter.provider = {
+    async getFeeData() {
+      throw new Error("prepared fee overrides should be reused");
+    },
+    async getNetwork() {
+      return { chainId: 31337n };
+    }
+  };
+  adapter.contract = {
+    async anchor(...args) {
+      callArguments = args;
+      return { hash: TX_HASH };
+    }
+  };
+
+  const result = await adapter.broadcastAnchorTransaction({
+    transactionId: TRANSACTION_ID,
+    sender: SENDER,
+    receiver: RECEIVER,
+    amountWei: 7n,
+    feeOverrides
+  });
+
+  assert.deepEqual(callArguments[4], feeOverrides);
+  assert.equal(result.txHash, TX_HASH);
+  assert.equal(result.chainId, "31337");
+});

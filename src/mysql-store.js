@@ -564,7 +564,7 @@ export class MySqlTransactionStore {
     return rows.map(mapRow);
   }
 
-  async transition(id, nextStatus, patch = {}) {
+  async transition(id, nextStatus, patch = {}, options = {}) {
     const connection = await this.pool.getConnection();
 
     try {
@@ -583,6 +583,13 @@ export class MySqlTransactionStore {
       }
 
       const current = rows[0];
+
+      if (options.expectedStatus !== undefined && current.status !== options.expectedStatus) {
+        const error = new Error(`expected transaction status ${options.expectedStatus}, found ${current.status}`);
+        error.code = "INVALID_TRANSITION";
+        error.statusCode = 409;
+        throw error;
+      }
 
       if (current.status === nextStatus) {
         if (

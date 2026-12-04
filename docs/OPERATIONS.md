@@ -87,7 +87,7 @@ This proves the repository's schema is logically restorable. It does not replace
 
 The API keeps a bounded process-local limiter as a fast load-shed guard and also records a hashed client key in MySQL so separate API replicas share the same fixed-window request budget.
 
-The rate-limit table stores only a SHA-256 client identifier, not the source address itself. Its rows are operational state, not transaction ledger data.
+The rate-limit table stores only a SHA-256 client identifier, not the source address itself. Its rows are operational state, not transaction ledger data. Client identity defaults to the socket peer. Set `TRUST_PROXY_HOPS` only behind a trusted ingress that normalizes `X-Forwarded-For`; the resolver selects from the right-hand proxy chain.
 
 For existing databases, apply:
 
@@ -107,7 +107,7 @@ docker compose --profile blockchain up --build
 
 The worker polls MySQL transactions in `SUBMITTED` state, queries the configured Ethereum RPC for receipts, and transitions successful receipts to `CONFIRMED` or reverted receipts to `FAILED`.
 
-The API can still expose the manual `/confirm` endpoint for deterministic operational checks.
+The API exposes a manual `/confirm` endpoint for deterministic operational checks. The public `/fail` endpoint is restricted atomically to `CREATED` transactions. Once broadcast begins, only verified chain outcomes or operator reconciliation can resolve the transaction.
 
 
 ### Broadcast crash recovery
@@ -169,6 +169,8 @@ Every blockchain confirmation stores the mined block number and block hash in My
 ### Fee and gas policy
 
 When blockchain execution is enabled, production configuration requires `CHAIN_MAX_FEE_PER_GAS_WEI` and `CHAIN_MAX_PRIORITY_FEE_PER_GAS_WEI`. The adapter checks current provider fee data before broadcasting and refuses a submission when the network fee exceeds the configured ceiling. Optional `CHAIN_GAS_LIMIT` applies an explicit transaction gas limit. The priority-fee ceiling must not exceed the max-fee ceiling.
+
+The API performs this fee-data check while holding the distributed signer lock and **before** transitioning the transaction from `CREATED` to `BROADCASTING`. It passes the same prepared fee overrides to the signed contract call, avoiding a second fee-data read between preflight and broadcast. A configured fee ceiling rejection therefore leaves the transaction in `CREATED` and safely retryable; only failures after the broadcast call starts are treated as potentially ambiguous.
 
 Example:
 

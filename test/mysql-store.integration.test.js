@@ -150,6 +150,26 @@ test(
       assert.equal(Number(rows[0].client_count) <= 2, true);
     });
 
+      const guardedId = randomUUID();
+      await store.createOrGet({
+        id: guardedId,
+        idempotencyKey: "manual-fail-guard-" + guardedId,
+        from: "0x0000000000000000000000000000000000000001",
+        to: "0x0000000000000000000000000000000000000002",
+        amount: "1"
+      });
+      await store.transition(guardedId, "BROADCASTING");
+      await assert.rejects(
+        () => store.transition(
+          guardedId,
+          "FAILED",
+          { failureReason: "caller supplied failure" },
+          { expectedStatus: "CREATED" }
+        ),
+        (error) => error.code === "INVALID_TRANSITION" && error.statusCode === 409
+      );
+      assert.equal((await store.get(guardedId)).status, "BROADCASTING");
+
       const first = await store.createOrGet({
         id,
         idempotencyKey: key,
