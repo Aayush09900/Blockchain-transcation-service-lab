@@ -7,7 +7,9 @@ import { EthersBlockchainAdapter } from "./blockchain-adapter.js";
 import {
   applySecurityHeaders,
   authenticate,
-  createRateLimiter
+  createRateLimiter,
+  resolveClientAddress,
+  assertManualFailureAllowed
 } from "./security.js";
 import { parseTransactionId } from "./path-security.js";
 import { toPublicHttpError } from "./http-errors.js";
@@ -64,7 +66,7 @@ function json(response, requestId, statusCode, body, extraHeaders = {}) {
 }
 
 function clientKey(request) {
-  return request.socket.remoteAddress ?? "unknown";
+  return resolveClientAddress(request, config.trustedProxyHops);
 }
 
 function assertJsonRequest(request) {
@@ -423,8 +425,11 @@ const server = http.createServer(async (request, response) => {
       assertJsonRequest(request);
 
       const body = await readJson(request);
+      const transactionId = parseTransactionId(failMatch[1]);
+      const current = await getTransaction(transactionId);
+      assertManualFailureAllowed(current);
       const transaction = await transitionTransaction(
-        parseTransactionId(failMatch[1]),
+        transactionId,
         "FAILED",
         {
           failureReason: body.reason

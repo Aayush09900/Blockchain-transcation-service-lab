@@ -139,3 +139,35 @@ test("log sanitization removes control characters and common credential material
   assert.equal(result.includes("abc123"), false);
   assert.equal(result.includes("REDACTED"), true);
 });
+
+
+test("client address ignores forwarded headers unless trusted proxy hops are configured", async () => {
+  const { resolveClientAddress } = await import("../src/security.js");
+  const request = {
+    socket: { remoteAddress: "10.0.0.12" },
+    headers: { "x-forwarded-for": "198.51.100.77" }
+  };
+  assert.equal(resolveClientAddress(request), "10.0.0.12");
+  assert.equal(resolveClientAddress(request, 1), "198.51.100.77");
+});
+
+test("client address selects from the trusted right-hand proxy chain", async () => {
+  const { resolveClientAddress } = await import("../src/security.js");
+  const request = {
+    socket: { remoteAddress: "10.0.0.12" },
+    headers: { "x-forwarded-for": "203.0.113.250, 198.51.100.77" }
+  };
+  assert.equal(resolveClientAddress(request, 1), "198.51.100.77");
+  assert.equal(resolveClientAddress(request, 2), "203.0.113.250");
+});
+
+test("manual failure only applies before submission", async () => {
+  const { assertManualFailureAllowed } = await import("../src/security.js");
+  assert.doesNotThrow(() => assertManualFailureAllowed({ status: "CREATED" }));
+  for (const status of ["BROADCASTING", "SUBMITTED", "CONFIRMED", "REORGED", "FAILED"]) {
+    assert.throws(
+      () => assertManualFailureAllowed({ status }),
+      (error) => error.code === "MANUAL_FAILURE_NOT_ALLOWED" && error.statusCode === 409
+    );
+  }
+});
