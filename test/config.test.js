@@ -335,3 +335,15 @@ test("blockchain confirmation depth defaults to one and is bounded", () => {
     /CHAIN_CONFIRMATIONS must be an integer between 1 and 1000/
   );
 });
+
+
+test("trusted proxy hop count defaults to zero and is bounded", () => {
+  const base = { NODE_ENV: "development", API_TOKEN: "", MYSQL_URL: "", MONGO_URL: "", BLOCKCHAIN_ENABLED: "false" };
+  assert.equal(loadConfig(base).trustedProxyHops, 0);
+  assert.equal(loadConfig({ ...base, TRUST_PROXY_HOPS: "0" }).trustedProxyHops, 0);
+  assert.equal(loadConfig({ ...base, TRUST_PROXY_HOPS: "1" }).trustedProxyHops, 1);
+  assert.equal(loadConfig({ ...base, TRUST_PROXY_HOPS: "10" }).trustedProxyHops, 10);
+  for (const value of ["-1", "1.5", "11", "abc"]) {
+    assert.throws(() => loadConfig({ ...base, TRUST_PROXY_HOPS: value }), /TRUST_PROXY_HOPS must be an integer between 0 and 10/);
+  }
+});

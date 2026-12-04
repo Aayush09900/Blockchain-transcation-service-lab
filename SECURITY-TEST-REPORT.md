@@ -58,6 +58,7 @@ The repository was re-checked across:
 | SEC-33 | Signer-lock contention could move a transaction to `BROADCASTING` before the lock was acquired, leaving a safe retry path unavailable | Medium | Acquire the advisory lock before the `BROADCASTING` transition and re-read authoritative state inside the lock; added regression coverage for lock failure and stale concurrent callers |
 | SEC-34 | Broadcasts could remain indefinitely in `BROADCASTING` after the bounded event lookback expired without a durable operator signal | Medium | Added persistent reconciliation-required state, idempotent stale detection, worker telemetry, and regression coverage; unknown broadcasts remain non-terminal and are never auto-retried |
 | SEC-35 | Horizontally scaled API replicas could enforce rate limits independently | Medium | Added a shared fixed-window MySQL limiter keyed by SHA-256 client identifiers, while retaining a bounded local guard for fast load shedding and limiting distributed state cardinality |
+| SEC-36 | Tracked dependency tree and Alpine base image contained published high-severity advisories | High | Upgraded the Hardhat toolchain, pinned patched transitive releases, regenerated and audited the npm lockfile, and applied Alpine BusyBox security updates before installing runtime dependencies |
 
 ## Current observability controls
 
@@ -111,7 +112,6 @@ Remaining controls for real-money usage:
 - independent external security review.
 
 The CI backup/restore drill validates repository-level logical restorability only. It does not certify managed disaster recovery or production custody readiness.
-
 
 ## Final CI review notes
 

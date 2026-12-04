@@ -22,6 +22,18 @@ function positiveInteger(value, field, fallback) {
   return parsed;
 }
 
+function nonNegativeInteger(value, field, fallback) {
+  const raw = String(value ?? fallback).trim();
+  if (!/^[0-9]+$/.test(raw)) {
+    throw configError(`${field} must be an integer between 0 and 10`);
+  }
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 10) {
+    throw configError(`${field} must be an integer between 0 and 10`);
+  }
+  return parsed;
+}
+
 function booleanValue(value, fallback = false) {
   if (value === undefined || value === "") return fallback;
   return value === "true";
@@ -56,6 +68,7 @@ export function loadConfig(env = process.env) {
     "RATE_LIMIT_WINDOW_MS",
     60_000
   );
+  const trustedProxyHops = nonNegativeInteger(env.TRUST_PROXY_HOPS, "TRUST_PROXY_HOPS", 0);
 
   if (rateLimitWindowMs < 1_000 || rateLimitWindowMs > 3_600_000) {
     throw configError("RATE_LIMIT_WINDOW_MS must be between 1000 and 3600000 milliseconds");
@@ -206,6 +219,7 @@ export function loadConfig(env = process.env) {
     corsOrigin,
     rateLimitMax: positiveInteger(env.RATE_LIMIT_MAX, "RATE_LIMIT_MAX", 60),
     rateLimitWindowMs,
+    trustedProxyHops,
     rateLimitMaxClients: positiveInteger(
       env.RATE_LIMIT_MAX_CLIENTS,
       "RATE_LIMIT_MAX_CLIENTS",
