@@ -8,8 +8,7 @@ import {
   applySecurityHeaders,
   authenticate,
   createRateLimiter,
-  resolveClientAddress,
-  assertManualFailureAllowed
+  resolveClientAddress
 } from "./security.js";
 import { parseTransactionId } from "./path-security.js";
 import { toPublicHttpError } from "./http-errors.js";
@@ -150,8 +149,8 @@ async function getTransaction(id) {
   return mysqlStore.get(id);
 }
 
-async function transitionTransaction(id, nextStatus, patch = {}) {
-  return mysqlStore.transition(id, nextStatus, patch);
+async function transitionTransaction(id, nextStatus, patch = {}, options = {}) {
+  return mysqlStore.transition(id, nextStatus, patch, options);
 }
 
 const server = http.createServer(async (request, response) => {
@@ -426,8 +425,6 @@ const server = http.createServer(async (request, response) => {
 
       const body = await readJson(request);
       const transactionId = parseTransactionId(failMatch[1]);
-      const current = await getTransaction(transactionId);
-      assertManualFailureAllowed(current);
       const transaction = await transitionTransaction(
         transactionId,
         "FAILED",
@@ -435,7 +432,8 @@ const server = http.createServer(async (request, response) => {
           failureReason: body.reason
             ? requireNonEmptyString(body.reason, "reason", 500)
             : "transaction failed"
-        }
+        },
+        { expectedStatus: "CREATED" }
       );
 
       json(response, requestId, 200, transaction);

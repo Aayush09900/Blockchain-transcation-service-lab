@@ -146,14 +146,3 @@ export function resolveClientAddress(request, trustedProxyHops = 0) {
   if (!client || isIP(client) === 0) return fallback;
   return client.toLowerCase();
 }
-
-export function assertManualFailureAllowed(transaction) {
-  if (!transaction || transaction.status !== "CREATED") {
-    const error = new Error(
-      "manual failure is allowed only before blockchain submission; broadcast or submitted transactions must be resolved by chain verification or reconciliation"
-    );
-    error.code = "MANUAL_FAILURE_NOT_ALLOWED";
-    error.statusCode = 409;
-    throw error;
-  }
-}

@@ -24,7 +24,7 @@ function positiveInteger(value, field, fallback) {
 
 function nonNegativeInteger(value, field, fallback) {
   const raw = String(value ?? fallback).trim();
-  if (!/^\\d+$/.test(raw)) {
+  if (!/^[0-9]+$/.test(raw)) {
     throw configError(`${field} must be an integer between 0 and 10`);
   }
   const parsed = Number(raw);

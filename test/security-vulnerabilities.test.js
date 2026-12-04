@@ -161,13 +161,3 @@ test("client address selects from the trusted right-hand proxy chain", async () 
   assert.equal(resolveClientAddress(request, 2), "203.0.113.250");
 });
 
-test("manual failure only applies before submission", async () => {
-  const { assertManualFailureAllowed } = await import("../src/security.js");
-  assert.doesNotThrow(() => assertManualFailureAllowed({ status: "CREATED" }));
-  for (const status of ["BROADCASTING", "SUBMITTED", "CONFIRMED", "REORGED", "FAILED"]) {
-    assert.throws(
-      () => assertManualFailureAllowed({ status }),
-      (error) => error.code === "MANUAL_FAILURE_NOT_ALLOWED" && error.statusCode === 409
-    );
-  }
-});
