@@ -104,7 +104,7 @@ The current implementation supports:
 
 `CREATED -> BROADCASTING -> SUBMITTED -> CONFIRMED`
 
-A transaction may move to `FAILED` from `CREATED`, `BROADCASTING`, or `SUBMITTED`.
+The public manual `/fail` endpoint may move only a `CREATED` transaction to `FAILED`. Internal chain-verification and reconciliation workers may move a broadcast or submitted transaction to `FAILED` only after a verified on-chain outcome.
 
 The `BROADCASTING` state represents an in-progress blockchain broadcast operation. A transaction hash is evidence of submission, not confirmation. Confirmed transactions persist canonical block evidence and can enter `REORGED` when that evidence is replaced.
 
@@ -190,7 +190,7 @@ Transient failures can be retried only when the failure is explicitly marked ret
 ### 1. Install
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Start infrastructure
